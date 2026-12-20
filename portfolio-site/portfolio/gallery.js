@@ -32,14 +32,15 @@ function mountGallery(){
           .some(previous => previous.dataset.art === card.dataset.art))) break;
       }
     }
-    // Preserve random order and motion spacing while reusing a warmed leading still.
-    const first=phonePages?.[order]?.first;
-    if(first && matchMedia('(pointer:coarse)').matches){
-      const n=cards.findIndex(card=>card.querySelector('img').dataset.preview+'.webp'===first);
-      if(n>0){
-        [cards[0],cards[n]]=[cards[n],cards[0]];
-        if(order==='operations' && cards.some((card,i)=>cards.slice(Math.max(0,i-4),i)
-          .some(other=>other.dataset.art===card.dataset.art))) [cards[0],cards[n]]=[cards[n],cards[0]];
+    if(phonePages && matchMedia('(pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px)').matches){
+      // Keep random ordering and the existing spacing between animated pieces.
+      const first=cards.filter(card=>!card.hasAttribute('data-motion')).slice(0,12)
+        .sort((a,b)=>Number(a.querySelector('img').dataset.bytes)-Number(b.querySelector('img').dataset.bytes)).slice(0,3);
+      for(const [pos,card] of first.entries()){
+        const n=cards.indexOf(card);
+        [cards[pos],cards[n]]=[cards[n],cards[pos]];
+        if(order==='operations' && cards.some((item,i)=>cards.slice(Math.max(0,i-4),i)
+          .some(other=>other.dataset.art===item.dataset.art))) [cards[pos],cards[n]]=[cards[n],cards[pos]];
       }
     }
     cards.forEach((card, position) => {
@@ -216,13 +217,7 @@ function mountGallery(){
   window.addEventListener('blur', stopFollow,{signal});
   signal.addEventListener('abort',cancelTop);
 
-  let fullImage;
-  function cancelFullImage(){
-    if(!fullImage)return;
-    fullImage.onload=fullImage.onerror=null;
-    fullImage.removeAttribute('src');
-    fullImage=null;
-  }
+  let viewerRetry;
   function display(next, direction) {
     if(phone.matches) resetZoom();
     index = (next + cards.length) % cards.length;
@@ -230,28 +225,19 @@ function mountGallery(){
     const preview = card.querySelector('img');
     image.alt = preview.alt;
     if (details) {
-      image.width = mobile ? Number(card.dataset.width) : preview.naturalWidth || Number(preview.getAttribute('width'));
-      image.height = mobile ? Number(card.dataset.height) : preview.naturalHeight || Number(preview.getAttribute('height'));
+      image.width = preview.naturalWidth || Number(preview.getAttribute('width'));
+      image.height = preview.naturalHeight || Number(preview.getAttribute('height'));
     }
     if (mobile) {
-      cancelFullImage();
-      const url=card.href;
-      const quick=details ? preview.dataset.thumb.replace('-0.webp','-quick.webp') : preview.src || preview.dataset.thumb;
-      const full=fullImage=new Image();
-      const valid=()=>viewer.open && fullImage===full && !signal.aborted;
+      clearTimeout(viewerRetry);
       let retries=0;
-      full.onload=()=>{if(valid())image.src=full.src};
-      full.onerror=()=>{
-        if(valid() && ++retries<=2)setTimeout(()=>{
-          if(valid())full.src=url+'?retry='+retries;
-        },retries*1000);
-      };
+      image.fetchPriority='high';
       image.onerror=()=>{
-        if(image.getAttribute('src')===quick && valid())image.src=url;
+        if(++retries<=2)viewerRetry=setTimeout(()=>{
+          if(viewer.open && cards[index]===card)image.src=card.href+'?retry='+retries;
+        },850*retries);
       };
-      image.src=quick;
-      full.fetchPriority='low';
-      full.src=url;
+      image.src=preview.dataset.ready ? preview.src : card.href;
     } else image.src=card.href;
     if (details) {
       const strip = card.querySelector('.detail-strip');
@@ -334,7 +320,7 @@ function mountGallery(){
   viewer.addEventListener('close', () => {
     if(phone.matches) resetZoom();
     swipe = null;
-    cancelFullImage();
+    clearTimeout(viewerRetry);
     image.onerror = image.onload = null;
     image.removeAttribute('src');
     opener?.focus({preventScroll:true});

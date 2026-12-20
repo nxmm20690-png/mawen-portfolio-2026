@@ -344,6 +344,6 @@ html:has(.viewer[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px) {
   nav a {touch-action:manipulation}
   nav a:active {background:var(--accent);color:var(--ink)}
-  .piece img[data-thumb]:not([data-ready]) {color:transparent;background:linear-gradient(125deg,#172637,#233344);font-size:0}
+  .piece img[data-original]:not([data-ready]) {color:transparent;background:linear-gradient(125deg,#172637,#233344);font-size:0}
   .piece.retry::before {content:"轻点重试";position:absolute;inset:0;display:grid;place-items:center;z-index:2;background:#0a1226bb;color:white}
 }

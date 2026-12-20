@@ -30,7 +30,6 @@
     if (!e.persisted && objectURL) URL.revokeObjectURL(objectURL);
   });
   const bundle = document.currentScript.src;
-  const previews = /*THUMBS*/{};
   const failed = new Set();
   const watched = new WeakMap();
   const nearby = new Set();
@@ -42,11 +41,12 @@
     if (pending) track.dataset.waitPhoto='1';
     else delete track.dataset.waitPhoto;
   }
-  function loadPreview(img) {
-    const src = previews[decodeURIComponent(img.getAttribute('src'))];
+  function loadOriginal(img) {
+    const src = img.getAttribute('src');
     const source = img.parentElement?.querySelector('source');
     if (!src || !source || (watched.get(img)===src && source.srcset.split('?')[0]===src)) return;
     watched.set(img,src);
+    img.fetchPriority=img.closest('.work-card') && !nearby.has(img)?'low':'auto';
     img.loading='eager';
     failed.delete(img);
     const ready = () => {
@@ -70,7 +70,7 @@
   window.addEventListener('online', () => {
     for (const img of failed) if (img.isConnected) {
       watched.delete(img);
-      loadPreview(img);
+      loadOriginal(img);
     }
   });
   function startImages() {
@@ -82,20 +82,19 @@
           continue;
         }
         const img=entry.target;
-        loadPreview(img);
         const poster=img.closest('.work-card');
         if (poster) {
           nearby.add(img);
-          // The shell clips the track. Warm its neighbours before they enter the clip.
-          for (const side of ['previousElementSibling','nextElementSibling']) {
-            let adjacent=poster;
-            for(let i=0;i<(navigator.connection?.saveData?1:2);i++){
-              adjacent=adjacent[side] || (side==='nextElementSibling'?poster.parentElement.firstElementChild:poster.parentElement.lastElementChild);
-              if (!adjacent?.matches('.work-card'))break;
-              loadPreview(adjacent.querySelector('img'));
-            }
-          }
-        }
+          loadOriginal(img);
+          // Warm just the next poster after this one is available.
+          const warmNext=()=>{
+            if(!nearby.has(img) || navigator.connection?.saveData || img.naturalWidth<=1)return;
+            const next=poster.nextElementSibling || poster.parentElement.nextElementSibling?.firstElementChild;
+            if(next?.matches('.work-card'))loadOriginal(next.querySelector('img'));
+          };
+          if(img.complete && img.naturalWidth>1)warmNext();
+          else img.addEventListener('load',warmNext,{once:true});
+        } else loadOriginal(img);
         if(!warmed && img.closest('.personal-work-cover') && !navigator.connection?.saveData){
           warmed=true;
           for(const file of ['gallery.css','gallery.js']){
@@ -107,24 +106,12 @@
         }
       }
       holdIfPending();
-    }, {rootMargin:'650px 0px'});
+    }, {rootMargin:'70px 0px'});
     function watch(img) {
       observer.unobserve(img);
       observer.observe(img);
     }
     document.querySelectorAll('picture img').forEach(watch);
-    // A stalled request must not disable manual swiping or pause autoplay indefinitely.
-    const track = document.querySelector('.gallery-track');
-    if(track){
-      const timer=setInterval(()=>{
-        if(!track.isConnected){clearInterval(timer);return}
-        if(!track.dataset.waitPhoto)return;
-        for(const img of nearby)if(!img.complete && img.isConnected) {
-          if(!img.dataset.since)img.dataset.since=performance.now();
-          else if(performance.now()-Number(img.dataset.since)>7000)img.onerror?.();
-        }
-      },1500);
-    }
     // React can replace the exported nodes when it hydrates the shuffled carousel.
     new MutationObserver(records=>{
       for(const change of records){
@@ -137,8 +124,17 @@
       }
     }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
   }
-  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',startImages);
-  else startImages();
+  let started=false;
+  function begin(){
+    if(started || !document.body)return;
+    started=true;
+    startImages();
+  }
+  if(document.documentElement.dataset.postersReady)begin();
+  else {
+    document.addEventListener('postersready',begin,{once:true});
+    setTimeout(begin,2500);
+  }
   const nav = performance.getEntriesByType('navigation')[0]?.type;
   const reload = nav === 'reload';
   const key = 'mawen-return';
