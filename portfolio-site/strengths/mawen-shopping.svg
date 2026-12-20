@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="silk" x1="74%" y1="0%" x2="18%" y2="98%"><stop offset="0%" stop-color="#edff52"/><stop offset="33%" stop-color="#c3fb40"/><stop offset="67%" stop-color="#80ed8e"/><stop offset="100%" stop-color="#56e6dc"/></linearGradient>
+    <linearGradient id="face" x1="82%" y1="0%" x2="10%" y2="94%"><stop offset="0%" stop-color="#e8ff62"/><stop offset="33%" stop-color="#bdf53c"/><stop offset="67%" stop-color="#81e3a5"/><stop offset="100%" stop-color="#63f1e2"/></linearGradient>
+    <linearGradient id="fold" x1="0%" y1="12%" x2="80%" y2="94%"><stop offset="0%" stop-color="#3e9769"/><stop offset="33%" stop-color="#70c875"/><stop offset="67%" stop-color="#42b9ab"/><stop offset="100%" stop-color="#178990"/></linearGradient>
+    <linearGradient id="inner" x1="12%" y1="100%" x2="78%" y2="14%"><stop offset="0%" stop-color="#176c75"/><stop offset="50%" stop-color="#469965"/><stop offset="100%" stop-color="#9bce3a"/></linearGradient>
+    <linearGradient id="light" x1="0%" y1="14%" x2="95%" y2="77%"><stop offset="0%" stop-color="#f5ff96"/><stop offset="50%" stop-color="#dcff4a"/><stop offset="100%" stop-color="#a6ed44"/></linearGradient>
+    <linearGradient id="water" x1="12%" y1="10%" x2="88%" y2="88%"><stop offset="0%" stop-color="#baf465"/><stop offset="50%" stop-color="#73f1d1"/><stop offset="100%" stop-color="#51bfb5"/></linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="72%" y2="100%"><stop offset="0%" stop-color="#f8ffbd"/><stop offset="50%" stop-color="#c4f383"/><stop offset="100%" stop-color="#76ffdf"/></linearGradient>
+  </defs>
+    <g transform="rotate(-10 120 124)">
+      <path d="M91 94V77c0-39 58-39 58 0v14" fill="none" stroke="url(#inner)" stroke-width="13" stroke-linecap="round"/>
+      <path d="M58 82Q58 72 70 72H174Q184 72 185 83l12 89Q200 189 182 192l-20 4L64 175z" fill="url(#fold)"/>
+      <path d="M61 80L83 92H166L181 76Q178 72 171 72H68Q62 72 61 80Z" fill="url(#inner)"/>
+      <path d="M58 81Q59 78 63 79l96 2q11 0 12 12l5 87q1 16-15 16H59q-17 0-15-17Z
+      M120 98c2-4 8-2 7 2l-8 30h18q7 0 3 6l-36 43c-3 4-8 2-7-3l8-30H87q-6 0-3-6Z"
+        fill-rule="evenodd" fill="url(#silk)" stroke="url(#rim)" stroke-width=".8"/>
+      <path d="M85 83V67a27 27 0 0 1 54 0v16" fill="none" stroke="url(#light)" stroke-width="13" stroke-linecap="round"/>
+      <path d="M86 67a26 26 0 0 1 52 0" fill="none" stroke="#f9ffa1" stroke-width="2" opacity=".55"/>
+    </g>
+</svg>

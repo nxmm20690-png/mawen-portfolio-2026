@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="silk" x1="74%" y1="0%" x2="18%" y2="98%"><stop offset="0%" stop-color="#edff52"/><stop offset="33%" stop-color="#c3fb40"/><stop offset="67%" stop-color="#80ed8e"/><stop offset="100%" stop-color="#56e6dc"/></linearGradient>
+    <linearGradient id="face" x1="82%" y1="0%" x2="10%" y2="94%"><stop offset="0%" stop-color="#e8ff62"/><stop offset="33%" stop-color="#bdf53c"/><stop offset="67%" stop-color="#81e3a5"/><stop offset="100%" stop-color="#63f1e2"/></linearGradient>
+    <linearGradient id="fold" x1="0%" y1="12%" x2="80%" y2="94%"><stop offset="0%" stop-color="#3e9769"/><stop offset="33%" stop-color="#70c875"/><stop offset="67%" stop-color="#42b9ab"/><stop offset="100%" stop-color="#178990"/></linearGradient>
+    <linearGradient id="inner" x1="12%" y1="100%" x2="78%" y2="14%"><stop offset="0%" stop-color="#176c75"/><stop offset="50%" stop-color="#469965"/><stop offset="100%" stop-color="#9bce3a"/></linearGradient>
+    <linearGradient id="light" x1="0%" y1="14%" x2="95%" y2="77%"><stop offset="0%" stop-color="#f5ff96"/><stop offset="50%" stop-color="#dcff4a"/><stop offset="100%" stop-color="#a6ed44"/></linearGradient>
+    <linearGradient id="water" x1="12%" y1="10%" x2="88%" y2="88%"><stop offset="0%" stop-color="#baf465"/><stop offset="50%" stop-color="#73f1d1"/><stop offset="100%" stop-color="#51bfb5"/></linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="72%" y2="100%"><stop offset="0%" stop-color="#f8ffbd"/><stop offset="50%" stop-color="#c4f383"/><stop offset="100%" stop-color="#76ffdf"/></linearGradient>
+  </defs>
+    <g transform="rotate(-12 120 126)">
+      <path d="M39 93Q39 85 46 82L92 57Q100 53 107 57L155 82Q162 85 162 94V150Q162 158 155 162L107 190Q100 194 93 190L46 163Q39 159 39 151Z" fill="url(#light)"/>
+      <path d="M39 92Q39 88 41 87L101 119 101 192Q97 192 93 190L46 163Q39 159 39 151Z" fill="url(#face)"/>
+      <path d="M101 119 160 87Q162 89 162 94V150Q162 158 155 162L107 190Q104 192 101 192Z" fill="url(#fold)"/>
+      <path d="M135 64 Q162 58 168 30Q171 20 175 30Q180 58 207 64Q219 68 207 72Q180 77 175 105Q171 115 168 105Q162 78 135 72Q124 68 135 64Z" fill="#091620" stroke="#091620" stroke-width="11" stroke-linejoin="round"/>
+      <path d="M135 64 Q162 58 168 30Q171 20 175 30Q180 58 207 64Q219 68 207 72Q180 77 175 105Q171 115 168 105Q162 78 135 72Q124 68 135 64Z" fill="url(#silk)" stroke="url(#rim)" stroke-width=".8"/>
+      <path d="M178 128Q194 125 197 108Q198 103 200 108Q203 125 218 128Q224 130 218 132Q203 135 200 151Q198 157 197 151Q194 135 178 132Q172 130 178 128" fill="url(#water)"/>
+    </g>
+</svg>

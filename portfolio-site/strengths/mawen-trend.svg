@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="silk" x1="74%" y1="0%" x2="18%" y2="98%"><stop offset="0%" stop-color="#edff52"/><stop offset="33%" stop-color="#c3fb40"/><stop offset="67%" stop-color="#80ed8e"/><stop offset="100%" stop-color="#56e6dc"/></linearGradient>
+    <linearGradient id="face" x1="82%" y1="0%" x2="10%" y2="94%"><stop offset="0%" stop-color="#e8ff62"/><stop offset="33%" stop-color="#bdf53c"/><stop offset="67%" stop-color="#81e3a5"/><stop offset="100%" stop-color="#63f1e2"/></linearGradient>
+    <linearGradient id="fold" x1="0%" y1="12%" x2="80%" y2="94%"><stop offset="0%" stop-color="#3e9769"/><stop offset="33%" stop-color="#70c875"/><stop offset="67%" stop-color="#42b9ab"/><stop offset="100%" stop-color="#178990"/></linearGradient>
+    <linearGradient id="inner" x1="12%" y1="100%" x2="78%" y2="14%"><stop offset="0%" stop-color="#176c75"/><stop offset="50%" stop-color="#469965"/><stop offset="100%" stop-color="#9bce3a"/></linearGradient>
+    <linearGradient id="light" x1="0%" y1="14%" x2="95%" y2="77%"><stop offset="0%" stop-color="#f5ff96"/><stop offset="50%" stop-color="#dcff4a"/><stop offset="100%" stop-color="#a6ed44"/></linearGradient>
+    <linearGradient id="water" x1="12%" y1="10%" x2="88%" y2="88%"><stop offset="0%" stop-color="#baf465"/><stop offset="50%" stop-color="#73f1d1"/><stop offset="100%" stop-color="#51bfb5"/></linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="72%" y2="100%"><stop offset="0%" stop-color="#f8ffbd"/><stop offset="50%" stop-color="#c4f383"/><stop offset="100%" stop-color="#76ffdf"/></linearGradient>
+  </defs>
+    <g transform="rotate(-7 120 124)">
+      <g fill="url(#fold)">
+        <rect x="54" y="140" width="34" height="57" rx="8"/>
+        <rect x="103" y="114" width="34" height="83" rx="8"/>
+        <rect x="152" y="92" width="34" height="105" rx="8"/>
+      </g>
+      <path d="M47 147q0-7 7-7h13q9 0 9 8v44q0 9-8 9H55q-8 0-8-8Z" fill="url(#water)"/>
+      <path d="M96 121q0-7 7-7h13q9 0 9 8v70q0 9-8 9h-13q-8 0-8-8Z" fill="url(#face)"/>
+      <path d="M145 99q0-7 7-7h13q9 0 9 8v92q0 9-8 9h-13q-8 0-8-8Z" fill="url(#silk)"/>
+      <path id="arrow" d="M43 109 Q59 103 82 79 Q90 71 101 77L118 86Q139 72 155 54L145 48 Q138 42 149 39L185 34Q194 33 192 43L185 78Q183 88 175 80L169 72Q155 88 128 104Q120 109 111 104L94 96Q78 114 52 127C38 134 30 114 43 109Z" fill="url(#inner)" transform="translate(2 5)"/>
+      <path d="M43 109 Q59 103 82 79 Q90 71 101 77L118 86Q139 72 155 54L145 48 Q138 42 149 39L185 34Q194 33 192 43L185 78Q183 88 175 80L169 72Q155 88 128 104Q120 109 111 104L94 96Q78 114 52 127C38 134 30 114 43 109Z" fill="url(#silk)" stroke="url(#rim)" stroke-width=".8"/>
+    </g>
+</svg>
