@@ -32,6 +32,16 @@ function mountGallery(){
           .some(previous => previous.dataset.art === card.dataset.art))) break;
       }
     }
+    // Preserve random order and motion spacing while reusing a warmed leading still.
+    const first=phonePages?.[order]?.first;
+    if(first && matchMedia('(pointer:coarse)').matches){
+      const n=cards.findIndex(card=>card.querySelector('img').dataset.preview+'.webp'===first);
+      if(n>0){
+        [cards[0],cards[n]]=[cards[n],cards[0]];
+        if(order==='operations' && cards.some((card,i)=>cards.slice(Math.max(0,i-4),i)
+          .some(other=>other.dataset.art===card.dataset.art))) [cards[0],cards[n]]=[cards[n],cards[0]];
+      }
+    }
     cards.forEach((card, position) => {
       const pic = card.querySelector('img');
       pic.loading = position < (order === 'operations' ? 7 : 4) ? 'eager' : 'lazy';

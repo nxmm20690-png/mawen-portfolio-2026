@@ -46,6 +46,13 @@ sub.populate(text=text+''.join(chr(n) for n in range(32,127)))
 sub.subset(font)
 font.flavor='woff2'
 font.save(out/'mobile.woff2')
+# Keep the glyphs used by the exported pages, plus all printable ASCII.
+for face in (site/'fonts').glob('din-pro-*.otf'):
+    font = subset.load_font(str(face),subset.Options())
+    sub = subset.Subsetter()
+    sub.populate(text=text+''.join(chr(n) for n in range(32,127)))
+    sub.subset(font)
+    font.flavor='woff2'
+    font.save(out/(face.stem+'.woff2'))
 (site.parent/'build/mobile-map.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
 print(len(files),'originals;',sum(p.stat().st_size for p in out.iterdir()),'bytes')
-

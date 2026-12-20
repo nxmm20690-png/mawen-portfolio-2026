@@ -32,44 +32,68 @@
   const bundle = document.currentScript.src;
   const previews = /*THUMBS*/{};
   const failed = new Set();
+  const watched = new WeakMap();
+  const nearby = new Set();
+  function holdIfPending() {
+    const track=document.querySelector('.gallery-track');
+    if (!track) return;
+    const pending=[...nearby].some(img=>img.isConnected && !failed.has(img) &&
+      (!img.complete || img.naturalWidth<=1));
+    if (pending) track.dataset.waitPhoto='1';
+    else delete track.dataset.waitPhoto;
+  }
   function loadPreview(img) {
     const src = previews[decodeURIComponent(img.getAttribute('src'))];
     const source = img.parentElement?.querySelector('source');
-    if (!src || !source || source.srcset === src) return;
+    if (!src || !source || (watched.get(img)===src && source.srcset.split('?')[0]===src)) return;
+    watched.set(img,src);
+    img.loading='eager';
     failed.delete(img);
     const ready = () => {
       if (img.naturalWidth > 1) failed.delete(img);
+      holdIfPending();
     };
     img.onload = ready;
     let attempts = 0;
     img.onerror = () => {
       if (source.srcset.split('?')[0] !== src) return;
       failed.add(img);
+      holdIfPending();
       if (++attempts <= 2) setTimeout(() => {
         if (img.isConnected && failed.has(img) && source.srcset.split('?')[0] === src) source.srcset = src+'?retry='+attempts;
       }, attempts * 1100);
       else source.removeAttribute('srcset'); // fall back to original
     };
-    source.srcset = src;
+    if(source.srcset!==src)source.srcset=src;
+    else if(img.complete && img.naturalWidth===0)img.onerror();
   }
   window.addEventListener('online', () => {
     for (const img of failed) if (img.isConnected) {
-      img.parentElement.querySelector('source').removeAttribute('srcset');
+      watched.delete(img);
       loadPreview(img);
     }
   });
   function startImages() {
     let warmed=false;
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) {
+          nearby.delete(entry.target);
+          continue;
+        }
         const img=entry.target;
         loadPreview(img);
         const poster=img.closest('.work-card');
         if (poster) {
+          nearby.add(img);
           // The shell clips the track. Warm its neighbours before they enter the clip.
           for (const side of ['previousElementSibling','nextElementSibling']) {
-            const adjacent=poster[side];
-            if (adjacent?.matches('.work-card')) loadPreview(adjacent.querySelector('img'));
+            let adjacent=poster;
+            for(let i=0;i<(navigator.connection?.saveData?1:2);i++){
+              adjacent=adjacent[side] || (side==='nextElementSibling'?poster.parentElement.firstElementChild:poster.parentElement.lastElementChild);
+              if (!adjacent?.matches('.work-card'))break;
+              loadPreview(adjacent.querySelector('img'));
+            }
           }
         }
         if(!warmed && img.closest('.personal-work-cover') && !navigator.connection?.saveData){
@@ -82,12 +106,25 @@
           }
         }
       }
-    }, {rootMargin:'350px 0px'});
+      holdIfPending();
+    }, {rootMargin:'650px 0px'});
     function watch(img) {
       observer.unobserve(img);
       observer.observe(img);
     }
     document.querySelectorAll('picture img').forEach(watch);
+    // A stalled request must not disable manual swiping or pause autoplay indefinitely.
+    const track = document.querySelector('.gallery-track');
+    if(track){
+      const timer=setInterval(()=>{
+        if(!track.isConnected){clearInterval(timer);return}
+        if(!track.dataset.waitPhoto)return;
+        for(const img of nearby)if(!img.complete && img.isConnected) {
+          if(!img.dataset.since)img.dataset.since=performance.now();
+          else if(performance.now()-Number(img.dataset.since)>7000)img.onerror?.();
+        }
+      },1500);
+    }
     // React can replace the exported nodes when it hydrates the shuffled carousel.
     new MutationObserver(records=>{
       for(const change of records){
