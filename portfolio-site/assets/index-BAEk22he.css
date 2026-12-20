@@ -187,3 +187,8 @@
   .strength-card[aria-expanded=true] .strength-details li:nth-child(3){transform:rotate(-3deg)}
   @media (prefers-reduced-motion:reduce){.strengths-grid .strength-card[aria-expanded]{transition:none}}
 }
+
+@media (pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px) {
+  .personal-work-card:active,.personal-work-card[aria-busy] {opacity:.7;transform:scale(.985);transition:transform .1s,opacity .1s}
+  .personal-work-card {touch-action:manipulation}
+}

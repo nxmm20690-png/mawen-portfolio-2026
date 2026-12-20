@@ -1,4 +1,7 @@
-(() => {
+const phonePages=/*PHONE_PAGES*/null;
+function mountGallery(){
+  const lifetime=new AbortController();
+  const {signal}=lifetime;
   const cards = [...document.querySelectorAll('.piece')];
   const grid = document.querySelector('.grid');
   const order = document.body.dataset.shuffle;
@@ -49,31 +52,40 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover:hover) and (pointer:fine)');
   const phone = matchMedia('(pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px)');
-  if (phone.matches) {
+  const mobile=phone.matches && phonePages;
+  if(mobile) {
+    phoneGallery(cards,details,signal);
     let saved;
     try { saved=JSON.parse(sessionStorage.getItem('mawen-return')); } catch {}
-    const ref = document.referrer ? new URL(document.referrer) : null;
-    // Cloudflare can redirect a file URL to its extensionless path.
-    const route = path => path?.replace(/\.html$/, '');
-    const fromHome = history.state?.mawenHome ||
-      (saved && ref?.origin===location.origin &&
-       ((route(saved.path)===route(location.pathname) && ref.pathname===saved.home.split('?')[0]) ||
-        (route(saved.next)===route(location.pathname) && route(saved.previous)===route(ref.pathname))));
-    if (fromHome) {
-      history.replaceState({...history.state,mawenHome:true},'');
-      document.querySelector('nav').addEventListener('click',e=>{
-        const a=e.target.closest('a');
-        if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-        e.preventDefault();
-        if(a.classList.contains('home')) history.back();
-        else if(route(a.pathname)!==route(location.pathname)) {
-          try {
-            sessionStorage.setItem('mawen-return',JSON.stringify({...saved,previous:location.pathname,next:a.pathname}));
-          } catch {}
-          location.replace(a.href);
-        }
-      });
-    }
+    const ref=document.referrer?new URL(document.referrer):null;
+    const route=path=>path?.replace(/\.html$/,'');
+    const fromHome=history.state?.mawenHome ||
+      (saved && ref?.origin===location.origin && route(saved.path)===route(location.pathname)
+        && ref.pathname===saved.home.split('?')[0]);
+    if(fromHome) history.replaceState({...history.state,mawenHome:true},'');
+    document.querySelector('nav').addEventListener('click',e=>{
+      const a=e.target.closest('a');
+      if(!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)return;
+      if(a.classList.contains('home')){
+        if(fromHome){e.preventDefault();history.back()}
+        return;
+      }
+      const target=route(a.pathname);
+      const name=target.split('/').pop();
+      const page=phonePages[name];
+      if(!page)return;
+      e.preventDefault();
+      if(target===route(location.pathname))return;
+      lifetime.abort();
+      history.replaceState(history.state,'',target);
+      document.title=page.title;
+      document.body.className=page.cls;
+      if(['rendering','operations'].includes(name)) document.body.dataset.shuffle=name;
+      else delete document.body.dataset.shuffle;
+      document.body.innerHTML=page.content;
+      window.scrollTo({top:0,behavior:'instant'});
+      mountGallery();
+    });
   }
   const ease = 'cubic-bezier(.22,1,.36,1)';
   let index = 0;
@@ -118,14 +130,18 @@
     grid.addEventListener('load', event => {
       const pic = event.target;
       if (pic.tagName !== 'IMG') return;
-      if (pic.naturalWidth * pic.getAttribute('height') !== pic.naturalHeight * pic.getAttribute('width')) {
+      if (!mobile && pic.naturalWidth * pic.getAttribute('height') !== pic.naturalHeight * pic.getAttribute('width')) {
         cachedWidth = 0;
         layout();
       }
     }, true);
     layout();
-    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(grid);
-    window.addEventListener('resize',layout,{passive:true});
+    if ('ResizeObserver' in window) {
+      const resize=new ResizeObserver(layout);
+      resize.observe(grid);
+      signal.addEventListener('abort',()=>resize.disconnect());
+    }
+    window.addEventListener('resize',layout,{passive:true,signal});
   }
 
   function cancelTop() {
@@ -147,10 +163,10 @@
   }
   toTop.addEventListener('click',goToTop);
   for (const type of ['wheel','pointerdown','touchstart','keydown']) {
-    window.addEventListener(type, cancelTop,{passive:true});
+    window.addEventListener(type, cancelTop,{passive:true,signal});
   }
   scrolled();
-  window.addEventListener('scroll', scrolled, {passive:true});
+  window.addEventListener('scroll', scrolled, {passive:true,signal});
 
   // The static links stay usable while the page is loading and without JavaScript.
   if (!cards.length || !viewer.showModal) return;
@@ -168,6 +184,7 @@
       }
     }, {rootMargin:'0px 0px 40px'});
     for (const card of cards) reveal.observe(card);
+    signal.addEventListener('abort',()=>reveal.disconnect());
   }
 
   function stopFollow() {
@@ -186,8 +203,16 @@
     toTop.hidden = scrollY <= 96;
     stopFollow();
   }
-  window.addEventListener('blur', stopFollow);
+  window.addEventListener('blur', stopFollow,{signal});
+  signal.addEventListener('abort',cancelTop);
 
+  let fullImage;
+  function cancelFullImage(){
+    if(!fullImage)return;
+    fullImage.onload=fullImage.onerror=null;
+    fullImage.removeAttribute('src');
+    fullImage=null;
+  }
   function display(next, direction) {
     if(phone.matches) resetZoom();
     index = (next + cards.length) % cards.length;
@@ -195,17 +220,36 @@
     const preview = card.querySelector('img');
     image.alt = preview.alt;
     if (details) {
-      image.width = preview.naturalWidth || Number(preview.getAttribute('width'));
-      image.height = preview.naturalHeight || Number(preview.getAttribute('height'));
+      image.width = mobile ? Number(card.dataset.width) : preview.naturalWidth || Number(preview.getAttribute('width'));
+      image.height = mobile ? Number(card.dataset.height) : preview.naturalHeight || Number(preview.getAttribute('height'));
     }
-    image.src = card.href;
+    if (mobile) {
+      cancelFullImage();
+      const url=card.href;
+      const quick=details ? preview.dataset.thumb.replace('-0.webp','-quick.webp') : preview.src || preview.dataset.thumb;
+      const full=fullImage=new Image();
+      const valid=()=>viewer.open && fullImage===full && !signal.aborted;
+      let retries=0;
+      full.onload=()=>{if(valid())image.src=full.src};
+      full.onerror=()=>{
+        if(valid() && ++retries<=2)setTimeout(()=>{
+          if(valid())full.src=url+'?retry='+retries;
+        },retries*1000);
+      };
+      image.onerror=()=>{
+        if(image.getAttribute('src')===quick && valid())image.src=url;
+      };
+      image.src=quick;
+      full.fetchPriority='low';
+      full.src=url;
+    } else image.src=card.href;
     if (details) {
       const strip = card.querySelector('.detail-strip');
       // Keep the top visible line of the clicked thumbnail in view on enlargement.
       const fraction = direction ? 0 : strip.scrollTop / Math.max(1,strip.scrollHeight);
       const restore = () => { stage.scrollTop = fraction * image.offsetHeight; };
       restore();
-      image.onload = restore;
+      image.onload = mobile ? () => {restore();image.onload=null} : restore;
     }
     announcement.textContent = image.alt + '，共 ' + cards.length + ' 张';
     image.getAnimations().forEach(a => a.cancel());
@@ -213,6 +257,7 @@
       const from = direction ? 'translateX(' + (direction*30) + 'px)' : 'scale(.955)';
       image.animate([{opacity:.28, transform:from}, {opacity:1, transform:'none'}], {duration:280, easing:ease});
     }
+    if(mobile)return;
     for (const offset of [-1,1]) {
       const neighbor = cards[(index+offset+cards.length) % cards.length].querySelector('img');
       neighbor.loading = 'eager';
@@ -279,7 +324,8 @@
   viewer.addEventListener('close', () => {
     if(phone.matches) resetZoom();
     swipe = null;
-    image.onload = null;
+    cancelFullImage();
+    image.onerror = image.onload = null;
     image.removeAttribute('src');
     opener?.focus({preventScroll:true});
   });
@@ -395,4 +441,5 @@
     if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) step(dx<0?1:-1);
   }, {passive:!phone.matches});
   stage.addEventListener('touchcancel',()=>{ swipe=gesture=lastTap=null; });
-})();
+}
+mountGallery();

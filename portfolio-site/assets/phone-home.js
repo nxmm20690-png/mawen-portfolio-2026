@@ -29,6 +29,79 @@
   window.addEventListener('pagehide', e => {
     if (!e.persisted && objectURL) URL.revokeObjectURL(objectURL);
   });
+  const bundle = document.currentScript.src;
+  const previews = /*THUMBS*/{};
+  const failed = new Set();
+  function loadPreview(img) {
+    const src = previews[decodeURIComponent(img.getAttribute('src'))];
+    const source = img.parentElement?.querySelector('source');
+    if (!src || !source || source.srcset === src) return;
+    failed.delete(img);
+    const ready = () => {
+      if (img.naturalWidth > 1) failed.delete(img);
+    };
+    img.onload = ready;
+    let attempts = 0;
+    img.onerror = () => {
+      if (source.srcset.split('?')[0] !== src) return;
+      failed.add(img);
+      if (++attempts <= 2) setTimeout(() => {
+        if (img.isConnected && failed.has(img) && source.srcset.split('?')[0] === src) source.srcset = src+'?retry='+attempts;
+      }, attempts * 1100);
+      else source.removeAttribute('srcset'); // fall back to original
+    };
+    source.srcset = src;
+  }
+  window.addEventListener('online', () => {
+    for (const img of failed) if (img.isConnected) {
+      img.parentElement.querySelector('source').removeAttribute('srcset');
+      loadPreview(img);
+    }
+  });
+  function startImages() {
+    let warmed=false;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        const img=entry.target;
+        loadPreview(img);
+        const poster=img.closest('.work-card');
+        if (poster) {
+          // The shell clips the track. Warm its neighbours before they enter the clip.
+          for (const side of ['previousElementSibling','nextElementSibling']) {
+            const adjacent=poster[side];
+            if (adjacent?.matches('.work-card')) loadPreview(adjacent.querySelector('img'));
+          }
+        }
+        if(!warmed && img.closest('.personal-work-cover') && !navigator.connection?.saveData){
+          warmed=true;
+          for(const file of ['gallery.css','gallery.js']){
+            const link=document.createElement('link');
+            link.rel='prefetch';
+            link.href=new URL(file,bundle);
+            document.head.append(link);
+          }
+        }
+      }
+    }, {rootMargin:'350px 0px'});
+    function watch(img) {
+      observer.unobserve(img);
+      observer.observe(img);
+    }
+    document.querySelectorAll('picture img').forEach(watch);
+    // React can replace the exported nodes when it hydrates the shuffled carousel.
+    new MutationObserver(records=>{
+      for(const change of records){
+        if(change.type==='attributes' && change.target.matches('picture img'))watch(change.target);
+        for(const node of change.addedNodes){
+          if(node.nodeType!==1)continue;
+          if(node.matches('picture img'))watch(node);
+          node.querySelectorAll('picture img').forEach(watch);
+        }
+      }
+    }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',startImages);
+  else startImages();
   const nav = performance.getEntriesByType('navigation')[0]?.type;
   const reload = nav === 'reload';
   const key = 'mawen-return';
@@ -62,13 +135,18 @@
     const link=event.target.closest('a.personal-work-card');
     if(!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (document.querySelector('.personal-work-card[aria-busy]')) return;
     try {
       sessionStorage.setItem(key,JSON.stringify({
         home:location.pathname+location.search, path:link.pathname,
         y:scrollY, offset:link.getBoundingClientRect().top
       }));
     } catch {}
-    location.assign(link.href);
+    link.setAttribute('aria-busy','true');
+    const reset = () => link.removeAttribute('aria-busy');
+    window.addEventListener('pageshow',reset,{once:true});
+    setTimeout(reset,4000);
+    location.assign(link.href.replace(/\.html$/, ''));
   },true);
   function initCards(){
     const cards = [...document.querySelectorAll('.strength-card')];
