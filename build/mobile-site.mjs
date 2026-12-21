@@ -1,20 +1,34 @@
 // Add responsive sources to both the exported HTML and its React hydration code.
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const media='(pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px)';
 const blank='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const names=['operations','details','rendering','graphic'];
 export function mobileSite(read,base) {
   // Mobile holds offscreen downloads with an inline transparent pixel only.
-  // On display the browser uses the original src, without any conversion.
+  const hd=JSON.parse(readFileSync(new URL('./hd-previews.json',import.meta.url),'utf8'));
+  const homePreviews={};
+  for(const [path,item] of Object.entries(hd)){
+    const original=read(path.slice(1));
+    if(createHash('sha256').update(original).digest('hex')!==item.source)throw Error('Regenerate HD previews for '+path);
+    delete item.source;
+    const bytes=read('assets/hd/'+item.parts[0]).length;
+    if(item.parts.length===1 && !item.motion && original.length<=bytes){delete hd[path];continue}
+    if(!path.startsWith('/portfolio/media/') || path.includes('/kv68/'))homePreviews[path]='/assets/hd/'+item.parts[0];
+  }
+  const qr='data:image/jpeg;base64,'+read('mawen-wechat.jpg').toString('base64');
   const sizes={};
   const rescue=`<script>
     if(matchMedia(${JSON.stringify(media)}).matches){
-      setTimeout(function(){
+      // If the gallery bundle stalls, release the original images natively.
+      function fallback(){
         document.querySelectorAll('.piece picture').forEach(function(pic){
           pic.querySelector('img').loading='lazy';
-          pic.querySelector('source').remove();
+          pic.querySelector('source')?.remove();
         });
-      },4500);
+      }
+      document.querySelector('script[src$="/gallery.js"]')?.addEventListener('error',fallback);
+      setTimeout(fallback,3500);
     }
   </script>`;
   const pages={};
@@ -23,14 +37,19 @@ export function mobileSite(read,base) {
     const body=html.match(/<body class="([^"]+)"[^>]*>([\s\S]*?)<\/body>/);
     const content=body[2].replace(/<img src="(media\/[^"]+)"([^>]+)>/g,(_,src,attrs)=>{
       const path='/portfolio/'+decodeURIComponent(src);
-      const bytes=read(path.slice(1)).length;
+      const bytes=read(hd[path]?'assets/hd/'+hd[path].parts[0]:path.slice(1)).length;
       if(name==='operations')sizes[path]=bytes;
       return '<picture style="display:contents"><source media="'+media+'" srcset="'+blank+'"><img data-bytes="'+bytes+'" src="'+src+'"'+attrs+'></picture>';
     });
     pages[name]={content,cls:body[1],title:html.match(/<title>(.*?)<\/title>/)[1]};
   }
   function home(html){
-    return html.replace(/<link rel="preload" as="image" href="\/(?:mawen-portrait|portfolio\/covers|mawen-wechat)[^>]*>/g,
+    // The contact code must work even if all subsequent requests stall.
+    const phone=read('assets/phone-home.js').toString().replace('/*HD_HOME*/{}',()=>JSON.stringify(homePreviews)).replace('document.currentScript.src', 'new URL('+JSON.stringify(base)+',location.href)');
+    return html.replace(/const s=document.createElement\('script'\);s.src='[^']+phone-home.js';s.async=false;document.head.append\(s\)/,()=>phone)
+      .replace('<link rel="preload" as="image" href="/mawen-wechat.jpg"/>','')
+      .replace('src="/mawen-wechat.jpg"', 'src="'+qr+'"')
+      .replace(/<link rel="preload" as="image" href="\/(?:mawen-portrait|portfolio\/covers|mawen-wechat)[^>]*>/g,
       tag=>tag.replace('<link ','<link media="(pointer:fine), (min-width:961px), (min-width:768px) and (min-height:521px)" '))
       .replace('<head>','<head><link rel="preload" as="image" href="/hero-bg-placeholder.webp" fetchpriority="high" media="'+media+'">')
       .replace(/<img src="(\/[^"]+)"[^>]*>/g,(img,src)=>{
@@ -43,7 +62,7 @@ export function mobileSite(read,base) {
   }
   function react(js){
     let count=0;
-    const result=js.replace('src:`/mawen-wechat.jpg`','loading:"lazy",src:`/mawen-wechat.jpg`').replace(/\(0,i\.jsx\)\(`img`,\{src:(?:t\.src|`\/(?:mawen-portrait|portfolio\/covers)[^`]+`).*?\}\)/g,tag=>{
+    const result=js.replace('src:`/mawen-wechat.jpg`','src:mawenQR').replace(/\(0,i\.jsx\)\(`img`,\{src:(?:t\.src|`\/(?:mawen-portrait|portfolio\/covers)[^`]+`).*?\}\)/g,tag=>{
       count++;
       return 'mawenPicture('+tag+')';
     });
@@ -66,6 +85,7 @@ export function mobileSite(read,base) {
       .replace('let t=l.current?0:u?-.9:-.42;', 'let t=l.current||r.dataset.waitPhoto?0:u?-.9:-.42;')
       .replace('e.muted=!0,e.load(),e.play()', 'e.muted=!0,(!matchMedia('+JSON.stringify(media)+').matches||!e.currentSrc)&&e.load(),e.play()');
     return playback+`
+const mawenQR=document.querySelector('.contact-qr-frame img')?.src || '/mawen-wechat.jpg';
 function mawenPicture(img){
   if(img.props.src.includes('/covers/'))img=(0,i.jsx)('img',{...img.props,loading:'lazy'});
   const preview=${JSON.stringify(blank)};
@@ -84,7 +104,7 @@ function mawenPicture(img){
         return '@media '+media+'{'+phoneRule+'}@media (pointer:fine), (min-width:961px), (min-width:768px) and (min-height:521px), (pointer:none){'+rule+'}';
       });
     }
-    if(file==='portfolio/gallery.js')return readFileSync(new URL('./phone-gallery.js',import.meta.url),'utf8')+'\n'+text.replace('/*PHONE_PAGES*/null',()=>JSON.stringify(pages));
+    if(file==='portfolio/gallery.js')return readFileSync(new URL('./phone-gallery.js',import.meta.url),'utf8').replace('/*HD_GALLERY*/{}',()=>JSON.stringify(hd))+'\n'+text.replace('/*PHONE_PAGES*/null',()=>JSON.stringify(pages));
     if(file.startsWith('portfolio/')&&file.endsWith('.html')){
       const page=pages[file.split('/')[1].split('.')[0]];
       return text.replace(/(<body [^>]*>)[\s\S]*?<\/body>/,(_,tag)=>tag+page.content+rescue+'</body>')

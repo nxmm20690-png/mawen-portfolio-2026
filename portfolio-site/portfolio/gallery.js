@@ -217,7 +217,19 @@ function mountGallery(){
   window.addEventListener('blur', stopFollow,{signal});
   signal.addEventListener('abort',cancelTop);
 
-  let viewerRetry;
+  let viewerRetry, pendingOriginal, paintStrip;
+  function cancelOriginal(){
+    clearTimeout(viewerRetry);
+    if(pendingOriginal){
+      pendingOriginal.onload=pendingOriginal.onerror=null;
+      pendingOriginal.removeAttribute('src');
+      pendingOriginal=null;
+    }
+    if(paintStrip)stage.removeEventListener('scroll',paintStrip);
+    paintStrip=null;
+    image.style.background='';
+  }
+  signal.addEventListener('abort',cancelOriginal);
   function display(next, direction) {
     if(phone.matches) resetZoom();
     index = (next + cards.length) % cards.length;
@@ -229,21 +241,53 @@ function mountGallery(){
       image.height = preview.naturalHeight || Number(preview.getAttribute('height'));
     }
     if (mobile) {
-      clearTimeout(viewerRetry);
+      cancelOriginal();
+      image.onload=image.onerror=null;
+      const meta=hdGallery[decodeURIComponent(new URL(card.href).pathname)];
+      if(details && meta && preview.dataset.preview){
+        image.width=meta.width;
+        image.height=meta.height;
+        // Show the current strip immediately without requesting the other slices.
+        const strip=card.querySelector('.detail-strip');
+        paintStrip=()=>{
+          const ratio=strip.scrollHeight/Math.max(1,image.offsetHeight);
+          const offset=stage.scrollTop*ratio;
+          const layers=[];
+          for(const part of strip.querySelectorAll('img')){
+            if(!part.dataset.ready && (part.offsetTop+part.offsetHeight<offset || part.offsetTop>offset+stage.clientHeight*ratio*1.5))continue;
+            const y=100*part.offsetTop/Math.max(1,strip.scrollHeight-part.offsetHeight);
+            layers.push('url("'+part.dataset.preview+'") 0 '+y+'% / 100% auto no-repeat');
+          }
+          image.style.background=layers.join(',');
+        };
+        stage.addEventListener('scroll',paintStrip,{passive:true});
+        image.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+meta.width+'" height="'+meta.height+'"/>');
+      } else image.src=preview.currentSrc || preview.dataset.preview || card.href;
+      const full=pendingOriginal=new Image();
+      full.fetchPriority='high';
       let retries=0;
-      image.fetchPriority='high';
-      image.onerror=()=>{
-        if(++retries<=2)viewerRetry=setTimeout(()=>{
-          if(viewer.open && cards[index]===card)image.src=card.href+'?retry='+retries;
-        },850*retries);
+      full.onload=()=>{
+        if(full!==pendingOriginal || !viewer.open)return;
+        image.onload=()=>{
+          if(paintStrip)stage.removeEventListener('scroll',paintStrip);
+          image.style.background='';
+          image.onload=null;
+        };
+        image.src=full.src;
       };
-      image.src=preview.dataset.ready ? preview.src : card.href;
+      full.onerror=()=>{
+        if(++retries<=2)viewerRetry=setTimeout(()=>{
+          if(viewer.open && pendingOriginal===full)full.src=card.href+'?retry='+retries;
+        },850*retries);
+        else announcement.textContent='原图加载失败，请重新打开作品重试';
+      };
+      full.src=card.href;
     } else image.src=card.href;
     if (details) {
       const strip = card.querySelector('.detail-strip');
       // Keep the top visible line of the clicked thumbnail in view on enlargement.
       const fraction = direction ? 0 : strip.scrollTop / Math.max(1,strip.scrollHeight);
-      const restore = () => { stage.scrollTop = fraction * image.offsetHeight; };
+      const restore = () => { stage.scrollTop = fraction * image.offsetHeight; paintStrip?.(); };
       restore();
       image.onload = mobile ? () => {restore();image.onload=null} : restore;
     }
@@ -320,7 +364,7 @@ function mountGallery(){
   viewer.addEventListener('close', () => {
     if(phone.matches) resetZoom();
     swipe = null;
-    clearTimeout(viewerRetry);
+    cancelOriginal();
     image.onerror = image.onload = null;
     image.removeAttribute('src');
     opener?.focus({preventScroll:true});

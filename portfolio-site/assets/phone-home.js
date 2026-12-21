@@ -41,8 +41,10 @@
     if (pending) track.dataset.waitPhoto='1';
     else delete track.dataset.waitPhoto;
   }
-  function loadOriginal(img) {
-    const src = img.getAttribute('src');
+  const previews=/*HD_HOME*/{};
+  function loadPreview(img) {
+    const original = img.getAttribute('src');
+    const src = previews[decodeURIComponent(original)] || original;
     const source = img.parentElement?.querySelector('source');
     if (!src || !source || (watched.get(img)===src && source.srcset.split('?')[0]===src)) return;
     watched.set(img,src);
@@ -59,6 +61,11 @@
       if (source.srcset.split('?')[0] !== src) return;
       failed.add(img);
       holdIfPending();
+      if(src!==original){
+        img.onerror=null;
+        source.srcset=original;
+        return;
+      }
       if (++attempts <= 2) setTimeout(() => {
         if (img.isConnected && failed.has(img) && source.srcset.split('?')[0] === src) source.srcset = src+'?retry='+attempts;
       }, attempts * 1100);
@@ -70,7 +77,7 @@
   window.addEventListener('online', () => {
     for (const img of failed) if (img.isConnected) {
       watched.delete(img);
-      loadOriginal(img);
+      loadPreview(img);
     }
   });
   function startImages() {
@@ -85,16 +92,16 @@
         const poster=img.closest('.work-card');
         if (poster) {
           nearby.add(img);
-          loadOriginal(img);
+          loadPreview(img);
           // Warm just the next poster after this one is available.
           const warmNext=()=>{
             if(!nearby.has(img) || navigator.connection?.saveData || img.naturalWidth<=1)return;
             const next=poster.nextElementSibling || poster.parentElement.nextElementSibling?.firstElementChild;
-            if(next?.matches('.work-card'))loadOriginal(next.querySelector('img'));
+            if(next?.matches('.work-card'))loadPreview(next.querySelector('img'));
           };
           if(img.complete && img.naturalWidth>1)warmNext();
           else img.addEventListener('load',warmNext,{once:true});
-        } else loadOriginal(img);
+        } else loadPreview(img);
         if(!warmed && img.closest('.personal-work-cover') && !navigator.connection?.saveData){
           warmed=true;
           for(const file of ['gallery.css','gallery.js']){
