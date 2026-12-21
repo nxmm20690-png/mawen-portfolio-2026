@@ -190,5 +190,7 @@
 
 @media (pointer:coarse) and (max-width:767px), (pointer:coarse) and (max-height:520px) and (max-width:960px) {
   .personal-work-card:active,.personal-work-card[aria-busy] {opacity:.7;transform:scale(.985);transition:transform .1s,opacity .1s}
+  /* Let vertical swipes reach the document when body has no scroll range. */
+  body {overscroll-behavior-y:auto}
   .personal-work-card {touch-action:manipulation}
 }
